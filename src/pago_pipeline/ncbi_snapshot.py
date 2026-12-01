@@ -362,6 +362,14 @@ def _replace_latest_directory(
 
     This avoids exposing a partially populated latest/ directory if copying one
     of the snapshot artifacts fails midway through the publish step.
+
+    Known limitation: the replacement is not atomic. The existing latest/
+    directory is removed before the prepared temporary copy is renamed into
+    place. If the process is interrupted between these two steps, latest/ is
+    left absent. If the rename raises, the temporary copy is also removed, so
+    latest/ is left absent as well. The immutable snapshot under snapshots/ is
+    not affected. Concurrent runs on the same snapshot root are not locked.
+    Making this step atomic is tracked separately from content validation.
     """
     resolved_latest_directory = _as_path(latest_directory)
     resolved_latest_directory.parent.mkdir(parents=True, exist_ok=True)
