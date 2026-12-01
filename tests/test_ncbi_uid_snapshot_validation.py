@@ -1,21 +1,7 @@
-import sys
 import tempfile
-import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-
-if "Bio" not in sys.modules:
-    fake_bio_module = types.ModuleType("Bio")
-    fake_bio_module.__version__ = "test"
-    fake_entrez_module = types.ModuleType("Bio.Entrez")
-    fake_entrez_module.urlopen = lambda *args, **kwargs: None
-    fake_seqio_module = types.ModuleType("Bio.SeqIO")
-    fake_bio_module.Entrez = fake_entrez_module
-    fake_bio_module.SeqIO = fake_seqio_module
-    sys.modules["Bio"] = fake_bio_module
-    sys.modules["Bio.Entrez"] = fake_entrez_module
-    sys.modules["Bio.SeqIO"] = fake_seqio_module
 
 import src.pago_pipeline.ncbi_snapshot as ncbi_snapshot
 from src.pago_pipeline.ncbi_api import NCBIProteinUidFetchResult
