@@ -535,7 +535,10 @@ def fetch_ncbi_protein_uid_snapshot(
         )
 
         if ncbi_reported_result_count == 0:
-            print("NCBI returned zero protein UIDs for the provided query.")
+            raise RuntimeError(
+                "NCBI returned zero protein UIDs for the provided query. "
+                "Refusing to create an empty UID snapshot."
+            )
 
         if ncbi_reported_result_count > 0 and (
             not history_web_env or not history_query_key

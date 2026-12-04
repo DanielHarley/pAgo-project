@@ -320,5 +320,43 @@ class TestNCBIHistoryPagination(unittest.TestCase):
                     sort_uids=True,
                 )
 
+    @patch("src.pago_pipeline.ncbi_api.time.sleep")
+    @patch("src.pago_pipeline.ncbi_api.Entrez.read")
+    @patch("src.pago_pipeline.ncbi_api.Entrez.esearch")
+    def test_reject_zero_ncbi_reported_count(
+        self,
+        mock_esearch,
+        mock_read,
+        mock_sleep,
+    ):
+        query = "PIWI[All Fields] AND Bacteria[Organism]"
+
+        # Simulate a successful NCBI search with zero results.
+        mock_read.return_value = {
+            "Count": "0",
+            "WebEnv": "TEST_WEBENV",
+            "QueryKey": "1",
+            "QueryTranslation": query,
+        }
+
+        # A zero-result query must not yield a snapshot-ready result.
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "zero protein UIDs",
+        ):
+            fetch_ncbi_protein_uid_snapshot(
+                ncbi_email="test@example.org",
+                ncbi_api_key=None,
+                query=query,
+                page_size=2,
+                max_retry_attempts=1,
+                request_delay_seconds=0.0,
+                deduplicate_uids=True,
+                sort_uids=True,
+            )
+
+        mock_esearch.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()

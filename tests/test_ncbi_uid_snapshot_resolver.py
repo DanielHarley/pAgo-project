@@ -378,5 +378,38 @@ class TestNCBIUidSnapshotResolver(unittest.TestCase):
                 # Resolve must return the new snapshot payload.
                 self.assertIs(result, expected_payload)
 
+    def test_reuse_or_create_rejects_invalid_uid_file_format(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            snapshot_root = Path(temp_dir)
+
+            # Create a valid latest/ snapshot.
+            _, uids_path = self._create_valid_latest_snapshot(
+                snapshot_root
+            )
+
+            # Introduce an unexpected blank line while
+            # preserving the original UID values.
+            uids_path.write_bytes(
+                b"101\n102\n\n103\n104\n"
+            )
+
+            with patch(
+                "src.pago_pipeline.ncbi_snapshot."
+                "fetch_ncbi_protein_uid_snapshot"
+            ) as mock_fetch:
+
+                with self.assertRaisesRegex(
+                    RuntimeError,
+                    "UID snapshot integrity validation failed",
+                ):
+                    resolve_ncbi_protein_uid_snapshot(
+                        snapshot_mode=SnapshotMode.reuse_latest_or_create,
+                        snapshot_root_directory=snapshot_root,
+                    )
+
+                # Invalid existing snapshots must never
+                # trigger a replacement NCBI request.
+                mock_fetch.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

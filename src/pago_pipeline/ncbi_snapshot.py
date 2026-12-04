@@ -763,9 +763,28 @@ def load_snapshot_by_directory(
         manifest_file_path=manifest_file_path,
     )
 
-    protein_uids = load_snapshot_protein_uids(
-        protein_uids_file_path=protein_uids_file_path,
-    )
+    if validate_uid_integrity:
+        protein_uids = read_text_lines_from_file(
+            input_file_path=protein_uids_file_path,
+            strip_lines=False,
+            skip_empty_lines=False,
+        )
+
+        if not protein_uids or any(
+            not uid or uid != uid.strip()
+            for uid in protein_uids
+        ):
+            raise RuntimeError(
+                "UID snapshot integrity validation failed: "
+                "protein_uids.txt contains blank lines "
+                "or unexpected surrounding whitespace."
+            )
+
+    else:
+        protein_uids = load_snapshot_protein_uids(
+            protein_uids_file_path=protein_uids_file_path,
+        )
+
 
     if validate_uid_integrity:
         _validate_loaded_uid_snapshot(

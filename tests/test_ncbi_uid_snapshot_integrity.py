@@ -293,5 +293,48 @@ class TestNCBIUidSnapshotIntegrity(unittest.TestCase):
                         expected_sha256,
                     )
 
+    def test_reject_uid_snapshot_with_invalid_text_format(self):
+        """
+        Reject saved UID files containing unexpected whitespace
+        or blank lines, even when their normalized content matches
+        the manifest.
+        """
+        invalid_contents = {
+            "blank_line": b"101\n102\n\n103\n104\n",
+            "leading_space": b"101\n 102\n103\n104\n",
+            "trailing_space": b"101\n102 \n103\n104\n",
+        }
+
+        for case_name, invalid_content in invalid_contents.items():
+            with self.subTest(case=case_name):
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    expected_uids = ["101", "102", "103", "104"]
+
+                    snapshot_directory, uids_path = (
+                        self._create_test_snapshot(
+                            temp_dir,
+                            expected_uids,
+                        )
+                    )
+
+                    # Modify only the stored UID file.
+                    # Keep the original manifest unchanged.
+                    uids_path.write_bytes(invalid_content)
+
+                    self.assertEqual(
+                        uids_path.read_bytes(),
+                        invalid_content,
+                    )
+
+                    # Invalid stored formatting must be rejected,
+                    # even if normalization restores the same UIDs.
+                    with self.assertRaisesRegex(
+                        RuntimeError,
+                        "UID snapshot integrity validation failed",
+                    ):
+                        load_snapshot_by_directory(
+                            snapshot_directory=snapshot_directory,
+                        )
+
 if __name__ == "__main__":
     unittest.main()
